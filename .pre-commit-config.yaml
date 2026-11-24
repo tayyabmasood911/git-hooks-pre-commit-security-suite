@@ -1,12 +1,73 @@
+# ==============================================================================
+# Enterprise Git Pre-Commit Security & Quality Assurance Suite
+# Enforces secret scanning, container & IaC misconfig audit, and linting gates.
+# ==============================================================================
+
+default_stages: [pre-commit]
+fail_fast: false
+minimum_pre_commit_version: "3.5.0"
+
 repos:
+  # 1. Core Hygiene & File Format Sanity
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.5.0
+    rev: v4.6.0
     hooks:
       - id: check-added-large-files
-        args: ['--maxkb=500']
+        name: "Check Large Files (>1MB)"
+        args: ['--maxkb=1024']
       - id: check-merge-conflict
+        name: "Prevent Merge Conflict Markers"
       - id: detect-private-key
+        name: "Block Unencrypted Private Keys"
+      - id: end-of-file-fixer
+        name: "Ensure End of File Newline"
+      - id: trailing-whitespace
+        name: "Trim Trailing Whitespace"
+      - id: check-yaml
+        name: "Validate YAML Syntax"
+        args: ['--allow-multiple-documents']
+      - id: check-json
+        name: "Validate JSON Syntax"
+
+  # 2. Gitleaks - Deep Git Secret & Credential Detection
   - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.18.1
+    rev: v8.18.4
     hooks:
       - id: gitleaks
+        name: "Gitleaks Credential Scan"
+        description: "Scans staged files and commit diffs for credentials, tokens, and private keys"
+
+  # 3. Detect-Secrets - Yelp Baseline-Aware Entropy & Secret Scanner
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        name: "Yelp Detect-Secrets"
+        args: ['--baseline', '.secrets.baseline']
+        exclude_types: [markdown, text]
+
+  # 4. Aqua Security Trivy - Filesystem & IaC Misconfiguration Scanner
+  - repo: https://github.com/aquasecurity/trivy
+    rev: v0.58.2
+    hooks:
+      - id: trivy-config
+        name: "Trivy IaC & Config Scan"
+        entry: trivy config --exit-code 1 --severity CRITICAL,HIGH .
+        language: system
+        pass_filenames: false
+
+  # 5. TFLint - Terraform Linter & Architecture Enforcer
+  - repo: https://github.com/terraform-linters/tflint
+    rev: v0.51.1
+    hooks:
+      - id: tflint
+        name: "TFLint Terraform Validator"
+        args: ['--config=.tflint.hcl']
+
+  # 6. Yamllint - Strict YAML Structure & Style Linter
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.35.1
+    hooks:
+      - id: yamllint
+        name: "Yamllint Style & Syntax"
+        args: ['-c', '.yamllint.yml']

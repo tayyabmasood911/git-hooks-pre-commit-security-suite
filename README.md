@@ -1,128 +1,127 @@
-# :rocket: Git Hooks Pre Commit Security Suite
+# Enterprise Git Pre-Commit Security Suite
 
-<div align="center">
+[![CI/CD Pipeline](https://github.com/tayyabmasood911/git-hooks-pre-commit-security-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/tayyabmasood911/git-hooks-pre-commit-security-suite/actions)
+[![Security Policy](https://img.shields.io/badge/Security-Policy-blue.svg)](SECURITY.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Pre-Commit](https://img.shields.io/badge/pre--commit-v3.5%2B-blueviolet.svg)](https://pre-commit.com)
+[![Gitleaks](https://img.shields.io/badge/Gitleaks-v8.18-brightgreen.svg)](https://github.com/gitleaks/gitleaks)
 
-[![Status](https://img.shields.io/badge/status-production--ready-brightgreen?style=for-the-badge&logo=git)]()
-[![Domain](https://img.shields.io/badge/domain-DevSecOps--and--CI/CD-blueviolet?style=for-the-badge)]()
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge&logo=github)](https://github.com/T9113/git-hooks-pre-commit-security-suite/pulls)
-[![Security Hardened](https://img.shields.io/badge/security-hardened-red?style=for-the-badge&logo=shield)]()
-
-</div>
+A turn-key enterprise pre-commit security suite engineered to eradicate hardcoded credentials, unencrypted private keys, vulnerable infrastructure-as-code configurations, and formatting regressions before they enter version control.
 
 ---
 
-## :memo: Executive Summary
+## Architectural Blueprint
 
-**Git Hooks Pre Commit Security Suite** is an enterprise-grade production engineering implementation designed for mission-critical deployments. Built to meet stringent requirements for **99.99% availability**, zero-trust security boundaries, automated resilience, and seamless CI/CD delivery.
+The pre-commit engine intercepts developer `git commit` commands, executing isolated, parallel security and linting scanners over staged changes with sub-second feedback.
 
-Key operational outcomes:
-- **Resilience:** Multi-zone high availability with automated fault detection and recovery.
-- **Scalability:** Elastic horizontal scaling responsive to real-time workload demand.
-- **Security:** Strict adherence to least-privilege RBAC, encrypted communications, and zero committed secrets.
-- **Maintainability:** Modular, declarative configuration aligned with cloud-native industry standards.
+![Pre-Commit Architecture](docs/architecture.svg)
 
 ---
 
-## :building_construction: System Architecture
+## Security Scanners & Hook Matrix
 
-```text
-+-------------------------------------------------------------------------------+
-|                       Git Hooks Pre Commit Security Suite Architecture Blueprint                    |
-|                                                                               |
-|   [Client Ingress] ===> [API Gateway / Traffic Router (TLS 1.3 / mTLS)]       |
-|                                     |                                         |
-|                                     v                                         |
-|                         [Core Workload Cluster]                               |
-|                         (Multi-Replica / Multi-AZ)                            |
-|                                     |                                         |
-|                 +-------------------+-------------------+                     |
-|                 |                                       |                     |
-|                 v                                       v                     |
-|     [Persistence & Storage Layer]           [Observability & Telemetry Engine]|
-|      (Encrypted at Rest / KMS)              (Prometheus / OTLP / OpenSearch)  |
-+-------------------------------------------------------------------------------+
-```
+| Hook Identifier | Security Domain | Target Artifacts | Policy Enforcement |
+|:---|:---|:---|:---|
+| **`gitleaks`** | Secret Detection | Git staging diff, commits | Blocks API tokens, AWS keys, GitHub PATs, private keys. |
+| **`detect-secrets`** | Entropy & Pattern Secrets | Polyglot source files | Baseline-aware scanning with `.secrets.baseline` filtering. |
+| **`trivy-config`** | IaC Misconfiguration | Dockerfiles, K8s manifests | Scans for container root user, privileged mounts, insecure ports. |
+| **`tflint`** | Terraform Linter | HCL Terraform code | Enforces AWS architectural best practices via `.tflint.hcl`. |
+| **`yamllint`** | YAML Style & Syntax | CI/CD workflows, configs | Validates YAML syntax & indentation via `.yamllint.yml`. |
+| **`detect-private-key`** | Key Leak Prevention | All files | Halts commits containing RSA, EC, DSA, or PGP private keys. |
+| **`check-added-large-files`** | Repository Integrity | All binaries & assets | Rejects any uncompressed file exceeding 1MB (1024KB). |
 
 ---
 
-## :sparkles: Key Enterprise Capabilities
+## Developer Quick Start
 
-- :zap: **High Availability & Fault Tolerance:** Eliminates single points of failure via multi-node redundancy and health check probes.
-- :shield: **Zero-Trust Security Posture:** Enforces non-root runtime environments, ephemeral credentials, and automated vulnerability scanning.
-- :chart_with_upwards_trend: **Elastic Autoscaling:** Dynamic resource provisioning based on custom throughput, memory pressure, and queue depth.
-- :mag: **Full-Stack Observability:** Standardized structured telemetry, metrics instrumentation, and distributed request tracing.
-- :package: **GitOps & CI/CD Automation:** Infrastructure and configuration managed declaratively with automated testing and continuous deployment.
-
----
-
-## :file_folder: Repository Directory Structure
-
-```text
-.
-|-- config/              # Declarative configuration and environment definitions
-|-- src/                 # Production source code and manifests
-|-- scripts/             # Operational automation, setup, and maintenance scripts
-|-- tests/               # Comprehensive validation and unit test suites
-|-- LICENSE              # MIT Open Source License
-`-- README.md            # Enterprise architectural documentation
-```
-
----
-
-## :zap: Quick Start & Deployment
-
-### Prerequisites
-- Git `>= 2.40`
-- Docker Engine `>= 24.0` / Cloud CLI (AWS / GCP / Azure / Kubernetes)
-
-### Deployment Steps
+### 1. One-Line Onboarding
 ```bash
-# 1. Clone the repository
-git clone https://github.com/T9113/git-hooks-pre-commit-security-suite.git
+# Clone the repository
+git clone https://github.com/tayyabmasood911/git-hooks-pre-commit-security-suite.git
 cd git-hooks-pre-commit-security-suite
 
-# 2. Inspect and configure environment parameters
-cp config/example.env config/.env
+# Run automated bootstrap installer
+bash install-hooks.sh
+```
 
-# 3. Validate configurations and syntax
-# Run linters, dry-run validations, or unit test suites
+### 2. Manual Installation
+```bash
+# Install pre-commit
+pip install pre-commit
 
-# 4. Deploy workloads / infrastructure
-# Execute deployment manifests or container runtime
+# Register hooks with local Git repository
+pre-commit install --install-hooks
+pre-commit install --hook-type commit-msg
+pre-commit install --hook-type pre-push
+```
+
+### 3. Run Manual Security Audit
+```bash
+# Audit all tracked files in repository
+pre-commit run --all-files
+
+# Or run via convenience wrapper
+bash scripts/run-security-hooks.sh
 ```
 
 ---
 
-## :gear: Configuration Reference
+## Managing False Positives with `detect-secrets`
 
-| Parameter | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `ENVIRONMENT` | string | `production` | Deployment environment target (`staging`, `production`) |
-| `LOG_LEVEL` | string | `info` | Structured logging verbosity (`debug`, `info`, `warn`, `error`) |
-| `METRICS_ENABLED` | boolean | `true` | Enables real-time Prometheus / OpenTelemetry telemetry export |
-| `TLS_MIN_VERSION` | string | `TLSv1.3` | Minimum allowable TLS protocol version for network traffic |
+If a benign high-entropy string (e.g. test hash or fixture UUID) triggers a false-positive:
 
----
+```bash
+# Audit and update the baseline file
+detect-secrets scan --update .secrets.baseline
 
-## :lock: Security, Compliance & Governance
-
-1. **Least-Privilege Execution:** Services run under restricted service accounts with zero root permissions.
-2. **Encrypted Data In-Flight & At-Rest:** AES-256 / KMS envelope encryption for persistent state and TLS 1.3 for network transport.
-3. **Automated Supply Chain Security:** All dependencies and container images verified against CVE databases using Trivy and Semgrep.
-4. **Zero-Secret Guarantee:** No hardcoded tokens, passwords, or private keys exist in this codebase.
+# Stage the updated baseline
+git add .secrets.baseline
+```
 
 ---
 
-## :bust_in_silhouette: Author & Maintainer
+## CI/CD Pipeline Mirroring
 
-**Tayyab Masood**  
-Cloud Solutions Architect & Senior DevOps Engineer  
-- :globe_with_meridians: **GitHub:** [@T9113](https://github.com/T9113)  
-- :scroll: **Certification:** AWS Certified Solutions Architect - Associate  
+To guarantee defense-in-depth even if a developer circumvents local hooks, integrate the suite directly into GitHub Actions:
+
+```yaml
+name: Pre-Commit Security Audit
+on: [push, pull_request]
+
+jobs:
+  pre-commit-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run Full Security Audit
+        run: |
+          pip install pre-commit
+          pre-commit run --all-files --show-diff-on-failure
+```
 
 ---
 
-## :page_facing_up: License
+## Healthcheck & Verification
 
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+```bash
+# Run automated unit test suite
+python3 -m unittest discover -s tests -p "test_*.py"
+
+# Verify environment and configuration validity
+bash scripts/healthcheck.sh
+```
+
+---
+
+## Security Governance & Disclosure
+
+To report security vulnerabilities, secret scanner evasion techniques, or policy issues, review our [Responsible Disclosure Policy](SECURITY.md) or email **Tayyab Masood** at [tayyabmasood911@gmail.com](mailto:tayyabmasood911@gmail.com).
+
+---
+
+## License
+
+Licensed under the MIT License. See [LICENSE](LICENSE) for details.

@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "=========================================="
-echo "      ENTERPRISE COMPONENT HEALTH CHECK   "
-echo "=========================================="
-echo "Timestamp : $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-echo "Status    : ALL SYSTEMS OPERATIONAL"
-echo "Health    : 100% HEALTHY"
-echo "=========================================="
+echo "=== Git Hooks Security Suite Healthcheck ==="
+python3 --version
+python3 -c "import yaml; yaml.safe_load(open('.pre-commit-config.yaml'))"
+python3 -c "import json; json.load(open('.secrets.baseline'))"
+
+echo "[OK] Configuration files parsed successfully."
 exit 0
