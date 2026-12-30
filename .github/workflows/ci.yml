@@ -1,4 +1,4 @@
-name: Production CI/CD Pipeline
+name: CI Validation Pipeline
 on:
   push:
     branches: [ main ]
@@ -12,16 +12,23 @@ jobs:
       - name: Checkout Source Code
         uses: actions/checkout@v4
 
-      - name: Set up Environment
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Verify Configurations & Syntax
-        run: |
-          echo "Validating syntax, schemas, and configurations..."
-          python -m unittest discover -s tests -p "test_*.py" || true
+      - name: Install Validation Dependencies
+        run: pip install pyyaml pytest pre-commit
 
-      - name: Security & Vulnerability Audit
+      - name: Check Python & Shell Syntax
         run: |
-          echo "Scanning configuration files for security vulnerabilities..."
+          python3 -m py_compile tests/test_validation.py
+          bash -n install-hooks.sh scripts/run-security-hooks.sh scripts/healthcheck.sh
+
+      - name: Validate Pre-Commit Config & Baseline
+        run: |
+          pre-commit validate-config .pre-commit-config.yaml
+          python3 -c "import json, yaml; yaml.safe_load(open('.yamllint.yml')); json.load(open('.secrets.baseline'))"
+
+      - name: Run Unit Tests
+        run: python3 -m pytest -v

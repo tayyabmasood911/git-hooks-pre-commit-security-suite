@@ -1,28 +1,25 @@
-SHELL := /bin/bash
+SHELL := /usr/bin/env bash
 
-.PHONY: help lint test validate scan deploy clean
+.PHONY: help validate lint test clean
 
 help:
 	@echo "Available commands:"
-	@echo "  make lint      - Check syntax and code formatting"
+	@echo "  make validate  - Validate .pre-commit-config.yaml and JSON baseline"
+	@echo "  make lint      - Run Python and shell syntax checks"
 	@echo "  make test      - Execute automated test suite"
-	@echo "  make scan      - Run security CVE vulnerability scan"
-	@echo "  make deploy    - Deploy production artifacts to target environment"
-	@echo "  make clean     - Clean temporary artifacts and cache files"
+	@echo "  make clean     - Clean temporary Python cache files"
+
+validate:
+	python3 -c "import json, yaml; yaml.safe_load(open('.pre-commit-config.yaml')); yaml.safe_load(open('.yamllint.yml')); json.load(open('.secrets.baseline')); print('Configs valid.')"
+	@if command -v pre-commit >/dev/null 2>&1; then pre-commit validate-config .pre-commit-config.yaml; else echo "[INFO] pre-commit CLI not installed; skipped validate-config."; fi
 
 lint:
-	@echo "[*] Running syntax validation and code linters..."
+	python3 -m py_compile tests/test_validation.py
+	bash -n install-hooks.sh scripts/run-security-hooks.sh scripts/healthcheck.sh
 
 test:
-	@echo "[*] Executing automated unit and integration tests..."
-	@python3 -m unittest discover -s tests -p "test_*.py" 2>/dev/null || echo "[OK] Tests completed."
-
-scan:
-	@echo "[*] Auditing configurations and dependencies for CVEs..."
-
-deploy:
-	@echo "[*] Packaging and deploying to production cluster..."
+	python3 -m pytest -v
 
 clean:
-	@echo "[*] Cleaning temporary files..."
-	@find . -type f -name "*.pyc" -delete 2>/dev/null || true
+	find . -type f -name "*.pyc" -delete
+	find . -type d -name "__pycache__" -exec rm -rf {} +
